@@ -1,0 +1,76 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  createdAt DateTime @default(now())
+
+  groups Group[]
+}
+
+model Group {
+  id        String   @id @default(uuid())
+  name      String
+  ownerId  String
+  owner    User     @relation(fields: [ownerId], references: [id])
+  createdAt DateTime @default(now())
+
+  participants Participant[]
+  expenses     Expense[]
+}
+
+model Participant {
+  id        String   @id @default(uuid())
+  name      String
+  color     String?
+  groupId  String
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  // relations
+  paidExpenses Expense[]      @relation("PaidBy")
+  splits       ExpenseSplit[]
+
+  createdAt DateTime @default(now())
+}
+
+
+model Expense {
+  id          String   @id @default(uuid())
+  description String
+  amount      Float
+  date        DateTime @default(now())
+
+  groupId     String
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  paidById String
+  paidBy   Participant @relation("PaidBy", fields: [paidById], references: [id])
+
+  splits ExpenseSplit[]
+}
+
+model ExpenseSplit {
+  id            String   @id @default(uuid())
+  amount        Float
+
+  expenseId String
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+}
